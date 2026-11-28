@@ -2,7 +2,8 @@ require("dotenv").config();
 
 const {
     Client,
-    GatewayIntentBits
+    GatewayIntentBits,
+    PermissionFlagsBits
 } = require("discord.js");
 
 const antiSpam = require("./src/antiSpam");
@@ -44,6 +45,37 @@ client.on("messageCreate", async (message) => {
         await antiSpam.handleMessage(message);
     } catch (error) {
         console.error("[Anti-Spam] Unexpected error:", error);
+    }
+
+    if (message.content.trim() === "*testlog") {
+        if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply("❌ רק מנהלי שרת יכולים להשתמש בפקודה הזאת.");
+            return;
+        }
+
+        const logChannelId = process.env.SECURITY_LOG_CHANNEL_ID;
+
+        if (!logChannelId) {
+            await message.reply("❌ לא הוגדר SECURITY_LOG_CHANNEL_ID.");
+            return;
+        }
+
+        try {
+            const logChannel = await client.channels.fetch(logChannelId);
+
+            if (!logChannel || !logChannel.isTextBased() || typeof logChannel.send !== "function") {
+                await message.reply("❌ ערוץ הלוגים לא נמצא או שאינו ערוץ טקסט.");
+                return;
+            }
+
+            await logChannel.send("🛡️ **בדיקת מערכת הלוגים הצליחה!**\nLRB BOT Security מצליח לשלוח הודעות לערוץ עדכוני אבטחה.");
+            await message.reply("✅ הודעת בדיקה נשלחה לערוץ עדכוני אבטחה.");
+        } catch (error) {
+            console.error("[Security Logs] Test failed:", error);
+            await message.reply("❌ לא הצלחתי לשלוח הודעה לערוץ הלוגים. בדוק את הרשאות הבוט בערוץ.");
+        }
+
+        return;
     }
 
     if (message.content.trim() === "*ping") {
