@@ -219,4 +219,4 @@ async function handleMessage(message) {
     await sendSecurityLog(message, violation, action);
 }
 
-module.exports = { handleMessage };
+module.exports = { handleMessage, detectViolation, SETTINGS };
