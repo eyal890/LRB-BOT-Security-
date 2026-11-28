@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test"
+    "test": "node --test",
+    "watch": "node watch.js"
   },
   "dependencies": {
     "discord.js": "^14.19.3",
