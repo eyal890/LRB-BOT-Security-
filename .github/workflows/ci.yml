@@ -1,0 +1,36 @@
+name: LRB BOT Security CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Install dependencies and check JavaScript syntax
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Check main file syntax
+        run: node --check index.js
+
+      - name: Check source files syntax
+        run: |
+          for file in src/*.js; do
+            node --check "$file"
+          done
