@@ -151,6 +151,38 @@ client.on("messageCreate", async (message) => {
         return;
     }
 
+    if (message.content.trim() === "*raidsimulate") {
+        if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply("❌ רק מנהלי שרת יכולים להשתמש בפקודה הזאת.");
+            return;
+        }
+
+        const logChannelId = process.env.SECURITY_LOG_CHANNEL_ID;
+        if (!logChannelId) {
+            await message.reply("❌ לא הוגדר ערוץ עדכוני אבטחה.");
+            return;
+        }
+
+        try {
+            const logChannel = await client.channels.fetch(logChannelId);
+            if (!logChannel || !logChannel.isTextBased() || typeof logChannel.send !== "function") {
+                await message.reply("❌ ערוץ עדכוני האבטחה לא נמצא או שאינו ערוץ טקסט.");
+                return;
+            }
+
+            await logChannel.send({
+                content: "🧪 **בדיקת סימולציה – Anti-Raid**\\nזוהו בסימולציה 8 הצטרפויות בתוך 10 שניות. בתרחיש אמיתי המערכת הייתה מפעילה חלון הגנה זמני ומנסה להעלות את רמת האימות ל־High.\\n**מצב בדיקה בלבד:** לא בוצע שינוי בהגדרות השרת, לא הופעל טיימר הגנה ולא נענש אף משתמש.",
+                allowedMentions: { parse: [] }
+            });
+            await message.reply("✅ סימולציית Anti-Raid נשלחה לערוץ עדכוני אבטחה. זו בדיקה בלבד ולא שינתה את השרת.");
+        } catch (error) {
+            console.error("[Anti-Raid] Simulation failed:", error);
+            await message.reply("❌ הסימולציה נכשלה. בדוק את הרשאות הבוט בערוץ עדכוני האבטחה.");
+        }
+
+        return;
+    }
+
     if (message.content.trim() === "*raidstatus") {
         if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
             await message.reply("❌ רק מנהלי שרת יכולים להשתמש בפקודה הזאת.");
