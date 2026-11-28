@@ -171,7 +171,7 @@ client.on("messageCreate", async (message) => {
             }
 
             await logChannel.send({
-                content: "🧪 **בדיקת סימולציה – Anti-Raid**\\nזוהו בסימולציה 8 הצטרפויות בתוך 10 שניות. בתרחיש אמיתי המערכת הייתה מפעילה חלון הגנה זמני ומנסה להעלות את רמת האימות ל־High.\\n**מצב בדיקה בלבד:** לא בוצע שינוי בהגדרות השרת, לא הופעל טיימר הגנה ולא נענש אף משתמש.",
+                content: "🧪 **בדיקת סימולציה – Anti-Raid**\nזוהו בסימולציה 8 הצטרפויות בתוך 10 שניות. בתרחיש אמיתי המערכת הייתה מפעילה חלון הגנה זמני ומנסה להעלות את רמת האימות ל־High.\n**מצב בדיקה בלבד:** לא בוצע שינוי בהגדרות השרת, לא הופעל טיימר הגנה ולא נענש אף משתמש.",
                 allowedMentions: { parse: [] }
             });
             await message.reply("✅ סימולציית Anti-Raid נשלחה לערוץ עדכוני אבטחה. זו בדיקה בלבד ולא שינתה את השרת.");
@@ -201,7 +201,7 @@ client.on("messageCreate", async (message) => {
             const levelName = levels[freshGuild.verificationLevel] || "לא ידועה";
 
             await message.reply(
-                `🛡️ **בדיקת Anti-Raid**\\nרמת האימות הנוכחית בשרת: **${levelName}**\\nהבדיקה לא משנה את הגדרות השרת ולא מפעילה מצב הגנה.`
+                `🛡️ **בדיקת Anti-Raid**\nרמת האימות הנוכחית בשרת: **${levelName}**\nהבדיקה לא משנה את הגדרות השרת ולא מפעילה מצב הגנה.`
             );
         } catch (error) {
             console.error("[Anti-Raid] Status check failed:", error);
