@@ -151,6 +151,34 @@ client.on("messageCreate", async (message) => {
         return;
     }
 
+    if (message.content.trim() === "*raidstatus") {
+        if (!message.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            await message.reply("❌ רק מנהלי שרת יכולים להשתמש בפקודה הזאת.");
+            return;
+        }
+
+        try {
+            const freshGuild = await message.guild.fetch();
+            const levels = {
+                0: "ללא (None)",
+                1: "נמוכה (Low)",
+                2: "בינונית (Medium)",
+                3: "גבוהה (High)",
+                4: "גבוהה מאוד (Very High)"
+            };
+            const levelName = levels[freshGuild.verificationLevel] || "לא ידועה";
+
+            await message.reply(
+                `🛡️ **בדיקת Anti-Raid**\\nרמת האימות הנוכחית בשרת: **${levelName}**\\nהבדיקה לא משנה את הגדרות השרת ולא מפעילה מצב הגנה.`
+            );
+        } catch (error) {
+            console.error("[Anti-Raid] Status check failed:", error);
+            await message.reply("❌ לא הצלחתי לקרוא את רמת האימות של השרת.");
+        }
+
+        return;
+    }
+
     if (message.content.trim() === "*ping") {
         await message.reply("🛡️ LRB BOT Security is active!");
     }
