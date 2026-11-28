@@ -69,9 +69,12 @@ async function sendLog(guild, title, description, fields = [], color = 0xC0392B)
         return false;
     }
     try {
-        const channel = await guild.channels.fetch(channelId);
+        let channel = await guild.channels.fetch(channelId).catch(() => null);
         if (!channel || !channel.isTextBased() || typeof channel.send !== "function") {
-            console.warn("[Anti-Nuke] Security log channel is unavailable.");
+            channel = guild.systemChannel;
+        }
+        if (!channel || !channel.isTextBased() || typeof channel.send !== "function") {
+            console.warn("[Anti-Nuke] Security log channel and fallback are unavailable.");
             return false;
         }
         const embed = new EmbedBuilder()
@@ -261,18 +264,18 @@ async function handleRoleUpdate(oldRole, newRole) {
     const newAdmin = newRole.permissions.has(PermissionFlagsBits.Administrator);
     const trustedActor = isTrusted(actor);
 
-    if (isEveryone || botHasRole || isTrustedRole) {
-        await punishMember(newRole.guild, actor.id, "Ban",
-            isEveryone ? "שינוי הרשאות של @everyone" :
-            botHasRole ? "שינוי הרשאות של רול הבוט" : "שינוי הרשאות של רול מורשה",
-            actor.id);
-        return;
-    }
-
     if (newAdmin && !oldAdmin && trustedActor && actor.roles.cache.has(newRole.id)) {
         await punishMember(newRole.guild, actor.id, "Ban",
             "משתמש עם רול מורשה ניסה להעניק Administrator לרול שהוא עצמו מחזיק",
             actor.id, true);
+        return;
+    }
+
+    if ((isEveryone || botHasRole || isTrustedRole) && !trustedActor) {
+        await punishMember(newRole.guild, actor.id, "Ban",
+            isEveryone ? "שינוי הרשאות של @everyone" :
+            botHasRole ? "שינוי הרשאות של רול הבוט" : "שינוי הרשאות של רול מורשה",
+            actor.id);
         return;
     }
 
