@@ -142,6 +142,10 @@ async function activateProtection(guild, joinCount, joinedMembers) {
     );
 }
 
+function isRaidThresholdReached(joinCount) {
+    return joinCount >= SETTINGS.raidJoinThreshold;
+}
+
 async function handleMemberJoin(member) {
     if (!member.guild) return;
 
@@ -155,7 +159,7 @@ async function handleMemberJoin(member) {
     }
     recentJoins.set(guildId, joins);
 
-    if (joins.length >= SETTINGS.raidJoinThreshold) {
+    if (isRaidThresholdReached(joins.length)) {
         await activateProtection(
             member.guild,
             joins.length,
@@ -164,4 +168,4 @@ async function handleMemberJoin(member) {
     }
 }
 
-module.exports = { handleMemberJoin };
+module.exports = { handleMemberJoin, isRaidThresholdReached, SETTINGS };
