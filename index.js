@@ -5,6 +5,8 @@ const {
     GatewayIntentBits
 } = require("discord.js");
 
+const antiSpam = require("./src/antiSpam");
+
 const token = process.env.DISCORD_TOKEN;
 
 if (!token) {
@@ -22,12 +24,18 @@ const client = new Client({
     ]
 });
 
-client.once("ready", () => {
+client.once("clientReady", () => {
     console.log(`LRB BOT Security is online as ${client.user.tag}`);
 });
 
 client.on("messageCreate", async (message) => {
     if (message.author.bot || !message.guild) return;
+
+    try {
+        await antiSpam.handleMessage(message);
+    } catch (error) {
+        console.error("[Anti-Spam] Unexpected error:", error);
+    }
 
     if (message.content.trim() === "*ping") {
         await message.reply("🛡️ LRB BOT Security is active!");
