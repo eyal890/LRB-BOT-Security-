@@ -8,6 +8,7 @@ const {
 
 const antiSpam = require("./src/antiSpam");
 const antiRaid = require("./src/antiRaid");
+const antiNuke = require("./src/antiNuke");
 
 const token = process.env.DISCORD_TOKEN;
 
@@ -38,8 +39,80 @@ client.on("guildMemberAdd", async (member) => {
     }
 });
 
+client.on("channelDelete", async (channel) => {
+    try {
+        await antiNuke.handleChannelDelete(channel);
+    } catch (error) {
+        console.error("[Anti-Nuke] Channel delete handler failed:", error);
+    }
+});
+
+client.on("channelUpdate", async (oldChannel, newChannel) => {
+    try {
+        await antiNuke.handleChannelUpdate(oldChannel, newChannel);
+    } catch (error) {
+        console.error("[Anti-Nuke] Channel update handler failed:", error);
+    }
+});
+
+client.on("roleDelete", async (role) => {
+    try {
+        await antiNuke.handleRoleDelete(role);
+    } catch (error) {
+        console.error("[Anti-Nuke] Role delete handler failed:", error);
+    }
+});
+
+client.on("roleCreate", async (role) => {
+    try {
+        await antiNuke.handleRoleCreate(role);
+    } catch (error) {
+        console.error("[Anti-Nuke] Role create handler failed:", error);
+    }
+});
+
+client.on("roleUpdate", async (oldRole, newRole) => {
+    try {
+        await antiNuke.handleRoleUpdate(oldRole, newRole);
+    } catch (error) {
+        console.error("[Anti-Nuke] Role update handler failed:", error);
+    }
+});
+
+client.on("guildMemberUpdate", async (oldMember, newMember) => {
+    try {
+        await antiNuke.handleMemberUpdate(oldMember, newMember);
+    } catch (error) {
+        console.error("[Anti-Nuke] Member update handler failed:", error);
+    }
+});
+
+client.on("guildBanAdd", async (ban) => {
+    try {
+        await antiNuke.handleGuildBanAdd(ban);
+    } catch (error) {
+        console.error("[Anti-Nuke] Bot ban handler failed:", error);
+    }
+});
+
+client.on("guildMemberRemove", async (member) => {
+    try {
+        await antiNuke.handleMemberRemove(member);
+    } catch (error) {
+        console.error("[Anti-Nuke] Bot kick handler failed:", error);
+    }
+});
+
 client.on("messageCreate", async (message) => {
     if (message.author.bot || !message.guild) return;
+
+    try {
+        const whitelistCommandHandled = await antiNuke.handleWhitelistCommand(message);
+        if (whitelistCommandHandled) return;
+    } catch (error) {
+        console.error("[Anti-Nuke] Whitelist command failed:", error);
+        return;
+    }
 
     try {
         await antiSpam.handleMessage(message);
