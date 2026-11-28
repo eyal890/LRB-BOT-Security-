@@ -24,7 +24,7 @@ function runMessages(contents, mentionCount = 0) {
 }
 
 test("Anti-Spam: detects medium flood at configured threshold", () => {
-    const result = runMessages(Array( spamSettings.floodMediumCount ).fill("hello"));
+    const result = runMessages(Array.from({ length: spamSettings.floodMediumCount }, (_, index) => "unique-" + index));
     assert.equal(result.severity, "MEDIUM");
 });
 
