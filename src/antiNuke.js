@@ -250,46 +250,63 @@ async function handleRoleCreate(role) {
         SETTINGS.roleCreateThreshold, "Ban", "יצירת רולים");
 }
 
+function classifyRolePermissionChange({
+    permissionsChanged, isEveryone, botHasRole, isTrustedRole,
+    oldAdmin, newAdmin, trustedActor, actorHasRole
+}) {
+    if (!permissionsChanged) return null;
+
+    if (newAdmin && !oldAdmin && trustedActor && actorHasRole) {
+        return { punishment: "Ban", reason: "trusted-self-admin" };
+    }
+
+    if ((isEveryone || botHasRole || isTrustedRole) && !trustedActor) {
+        return {
+            punishment: "Ban",
+            reason: isEveryone ? "everyone-permissions" :
+                botHasRole ? "bot-role-permissions" : "trusted-role-permissions"
+        };
+    }
+
+    if (newAdmin && !oldAdmin && !trustedActor) {
+        return { punishment: "Ban", reason: "untrusted-admin-grant-to-role" };
+    }
+
+    // Removing Administrator from a role is not an approved punishment trigger.
+    // The approved member-removal case is handled separately in handleMemberUpdate.
+    return null;
+}
+
 async function handleRoleUpdate(oldRole, newRole) {
-    if (oldRole.permissions.equals(newRole.permissions)) return;
+    const permissionsChanged = !oldRole.permissions.equals(newRole.permissions);
+    if (!permissionsChanged) return;
+
     const entry = await fetchAuditEntry(newRole.guild, AuditLogEvent.RoleUpdate, newRole.id);
     if (!entry) return;
     const actor = await newRole.guild.members.fetch(entry.executor.id).catch(() => null);
     if (!actor || isOwner(actor)) return;
 
-    const isEveryone = newRole.id === newRole.guild.id;
-    const botHasRole = newRole.members.has(newRole.guild.members.me?.id);
-    const isTrustedRole = getGuildConfig(newRole.guild.id).trustedRoleIds.includes(newRole.id);
-    const oldAdmin = oldRole.permissions.has(PermissionFlagsBits.Administrator);
-    const newAdmin = newRole.permissions.has(PermissionFlagsBits.Administrator);
-    const trustedActor = isTrusted(actor);
+    const decision = classifyRolePermissionChange({
+        permissionsChanged,
+        isEveryone: newRole.id === newRole.guild.id,
+        botHasRole: newRole.members.has(newRole.guild.members.me?.id),
+        isTrustedRole: getGuildConfig(newRole.guild.id).trustedRoleIds.includes(newRole.id),
+        oldAdmin: oldRole.permissions.has(PermissionFlagsBits.Administrator),
+        newAdmin: newRole.permissions.has(PermissionFlagsBits.Administrator),
+        trustedActor: isTrusted(actor),
+        actorHasRole: actor.roles.cache.has(newRole.id)
+    });
+    if (!decision) return;
 
-    if (newAdmin && !oldAdmin && trustedActor && actor.roles.cache.has(newRole.id)) {
-        await punishMember(newRole.guild, actor.id, "Ban",
-            "משתמש עם רול מורשה ניסה להעניק Administrator לרול שהוא עצמו מחזיק",
-            actor.id, true);
-        return;
-    }
-
-    if ((isEveryone || botHasRole || isTrustedRole) && !trustedActor) {
-        await punishMember(newRole.guild, actor.id, "Ban",
-            isEveryone ? "שינוי הרשאות של @everyone" :
-            botHasRole ? "שינוי הרשאות של רול הבוט" : "שינוי הרשאות של רול מורשה",
-            actor.id);
-        return;
-    }
-
-    if (newAdmin && !oldAdmin && !trustedActor) {
-        await punishMember(newRole.guild, actor.id, "Ban",
-            "משתמש לא מורשה העניק Administrator לרול. ההרשאה חלה על כל מחזיקי הרול; יש לבדוק את חברי הרול.",
-            actor.id);
-        return;
-    }
-
-    if (oldAdmin && !newAdmin && !trustedActor) {
-        await punishMember(newRole.guild, actor.id, "Kick",
-            "משתמש לא מורשה הסיר הרשאת Administrator מרול", actor.id);
-    }
+    const reasons = {
+        "trusted-self-admin": "משתמש עם רול מורשה ניסה להעניק Administrator לרול שהוא עצמו מחזיק",
+        "everyone-permissions": "שינוי הרשאות של @everyone",
+        "bot-role-permissions": "שינוי הרשאות של רול הבוט",
+        "trusted-role-permissions": "שינוי הרשאות של רול מורשה",
+        "untrusted-admin-grant-to-role": "משתמש לא מורשה העניק Administrator לרול. יש לבדוק את חברי הרול."
+    };
+    await punishMember(newRole.guild, actor.id, decision.punishment,
+        reasons[decision.reason], actor.id, decision.reason === "trusted-self-admin");
 }
 
 async function handleMemberUpdate(oldMember, newMember) {
@@ -410,6 +427,7 @@ async function handleWhitelistCommand(message) {
 }
 
 module.exports = {
+    classifyRolePermissionChange,
     handleChannelDelete,
     handleChannelUpdate,
     handleRoleDelete,
