@@ -6,6 +6,7 @@ const {
 } = require("discord.js");
 
 const antiSpam = require("./src/antiSpam");
+const antiRaid = require("./src/antiRaid");
 
 const token = process.env.DISCORD_TOKEN;
 
@@ -26,6 +27,14 @@ const client = new Client({
 
 client.once("clientReady", () => {
     console.log(`LRB BOT Security is online as ${client.user.tag}`);
+});
+
+client.on("guildMemberAdd", async (member) => {
+    try {
+        await antiRaid.handleMemberJoin(member);
+    } catch (error) {
+        console.error("[Anti-Raid] Unexpected error:", error);
+    }
 });
 
 client.on("messageCreate", async (message) => {
